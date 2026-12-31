@@ -39,3 +39,40 @@ def fetch(period):
     ).fetchall()
     db.close()
     return rows
+
+
+def delete_last(kind):
+    db = sqlite3.connect("expenses.db")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS records "
+        "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
+    )
+    row = db.execute(
+        "SELECT id, name, amount FROM records WHERE kind = ? ORDER BY id DESC LIMIT 1",
+        (kind,),
+    ).fetchone()
+    if row:
+        db.execute("DELETE FROM records WHERE id = ?", (row[0],))
+        db.commit()
+    db.close()
+    return row
+
+
+def edit_last(kind, name, amount):
+    db = sqlite3.connect("expenses.db")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS records "
+        "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
+    )
+    row = db.execute(
+        "SELECT id, name, amount FROM records WHERE kind = ? ORDER BY id DESC LIMIT 1",
+        (kind,),
+    ).fetchone()
+    if row:
+        db.execute(
+            "UPDATE records SET name = ?, amount = ? WHERE id = ?",
+            (name, amount, row[0]),
+        )
+        db.commit()
+    db.close()
+    return row

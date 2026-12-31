@@ -66,7 +66,22 @@ async def on_message(message):
     if room not in ("income", "expenses"):
         return
 
+    if text == "!del":
+        row = database.delete_last(room)
+        if row:
+            await message.channel.send(f"Deleted: {row[1]} {row[2]:,.2f} THB")
+        else:
+            await message.channel.send("Nothing to delete.")
+        return
+
+    editing = text.startswith("!edit")
+    if editing:
+        text = text[len("!edit"):].strip()
+
     match = PATTERN.match(text)
+    if editing and not match:
+        await message.channel.send("พิมพ์แบบนี้: !edit ข้าวมันไก่ 50")
+        return
     if text.startswith("!") or not match:
         return
 
@@ -75,6 +90,14 @@ async def on_message(message):
 
     if room == "expenses" and any(word in name for word in INCOME_WORDS):
         await message.channel.send("!This looks like income. Please enter it in #income.")
+        return
+
+    if editing:
+        row = database.edit_last(room, name, amount)
+        if row:
+            await message.channel.send(f"แก้แล้ว: {row[1]} {row[2]:,.2f} → {name} {amount:,.2f} บาท")
+        else:
+            await message.channel.send("ไม่มีรายการให้แก้")
         return
 
     database.save(room, name, amount)
