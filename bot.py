@@ -104,9 +104,9 @@ async def on_message(message):
     if text == "!del":
         row = database.delete_last(room)
         if row:
-            await message.channel.send(f"Deleted: {row[1]} {row[2]:,.2f} THB")
+            await message.channel.send(f"Deleted🌀: {row[1]} {row[2]:,.2f} THB")
         else:
-            await message.channel.send("Nothing to delete.")
+            await message.channel.send("👻 Nothing to delete!")
         return
 
     editing = text.startswith("!edit")
@@ -137,7 +137,7 @@ async def on_message(message):
 
     database.save(room, name, amount)
     label = "รายรับ" if room == "income" else "รายจ่าย"
-    await message.channel.send(f"complete! จด{label}: {name} {amount:,.2f} บาท")
+    await message.channel.send(f"complete✅ จด{label}: {name} {amount:,.2f} บาท")
 
 
 client.run(os.getenv("DISCORD_TOKEN"))
