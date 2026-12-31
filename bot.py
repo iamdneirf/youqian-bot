@@ -1,5 +1,6 @@
 import os
 import re
+import unicodedata
 
 import discord
 from dotenv import load_dotenv
@@ -28,6 +29,12 @@ def category(name):
     return "Other"
 
 
+def row(label, amount):
+    value = f"{amount:,.2f} ฿"
+    width = sum(1 for c in label if unicodedata.category(c) != "Mn")
+    return label + " " * max(1, 26 - width - len(value)) + value
+
+
 def summary(period):
     income = 0
     spent = {}
@@ -39,10 +46,11 @@ def summary(period):
             spent[group] = spent.get(group, 0) + amount
 
     total = sum(spent.values())
-    lines = [f"📊 Summary ({period})", f"รายรับ: {income:,.2f} บาท", f"รายจ่าย: {total:,.2f} บาท"]
-    lines += [f"• {group}: {amount:,.2f} บาท" for group, amount in spent.items()]
-    lines.append(f"คงเหลือ: {income - total:,.2f} บาท")
-    return "\n".join(lines)
+    line = "─" * 26
+    lines = [f"📊 SUMMARY ({period.upper()})", line, row("รายรับ", income), row("รายจ่าย", total)]
+    lines += [row(f"  └ {group}", amount) for group, amount in spent.items()]
+    lines += [line, row("คงเหลือ", income - total)]
+    return "```\n" + "\n".join(lines) + "\n```"
 
 
 class AddCategory(discord.ui.Modal, title="Add category"):
