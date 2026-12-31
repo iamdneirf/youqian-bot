@@ -20,6 +20,9 @@ PERIODS = {"!day": "day", "!week": "week", "!month": "month", "!year": "year"}
 
 
 def category(name):
+    for keyword, group in database.get_categories():
+        if keyword in name.lower():
+            return group
     if CHINESE.search(name) or any(word in name for word in FOOD_WORDS):
         return "Food"
     return "Other"
@@ -40,6 +43,26 @@ def summary(period):
     lines += [f"• {group}: {amount:,.2f} บาท" for group, amount in spent.items()]
     lines.append(f"คงเหลือ: {income - total:,.2f} บาท")
     return "\n".join(lines)
+
+
+class AddCategory(discord.ui.Modal, title="Add category"):
+    category_name = discord.ui.TextInput(label="Category name", max_length=30)
+    keywords = discord.ui.TextInput(label="Keywords (comma separated)", max_length=200)
+
+    async def on_submit(self, interaction):
+        name = self.category_name.value.strip()
+        words = [w.strip().lower() for w in self.keywords.value.split(",") if w.strip()]
+        if not name or not words:
+            await interaction.response.send_message("Please enter a name and at least one keyword.")
+            return
+        database.add_category(name, words)
+        await interaction.response.send_message(f"Added {name}: {', '.join(words)}")
+
+
+class CategoryView(discord.ui.View):
+    @discord.ui.button(label="Add category", style=discord.ButtonStyle.primary)
+    async def add(self, interaction, button):
+        await interaction.response.send_modal(AddCategory())
 
 
 @client.event
@@ -64,6 +87,10 @@ async def on_message(message):
         return
 
     if room not in ("income", "expenses"):
+        return
+
+    if text == "!category" and room == "expenses":
+        await message.channel.send("Add a new category:", view=CategoryView())
         return
 
     if text == "!del":

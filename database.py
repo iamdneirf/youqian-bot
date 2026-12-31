@@ -76,3 +76,26 @@ def edit_last(kind, name, amount):
         db.commit()
     db.close()
     return row
+
+
+def open_categories():
+    db = sqlite3.connect("expenses.db")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS categories (keyword TEXT PRIMARY KEY, name TEXT)"
+    )
+    return db
+
+
+def add_category(name, keywords):
+    db = open_categories()
+    for keyword in keywords:
+        db.execute("INSERT OR REPLACE INTO categories VALUES (?, ?)", (keyword, name))
+    db.commit()
+    db.close()
+
+
+def get_categories():
+    db = open_categories()
+    rows = db.execute("SELECT keyword, name FROM categories").fetchall()
+    db.close()
+    return rows
