@@ -14,6 +14,32 @@ client = discord.Client(intents=intents)
 
 PATTERN = re.compile(r"^(.+?)\s*(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?$")
 INCOME_WORDS = ["เงินเดือน", "ค่าจ้าง"]
+FOOD_WORDS = ["ข้าว", "อาหาร", "มื้อ", "ขนม", "ของกิน"]
+CHINESE = re.compile(r"[\u4e00-\u9fff]")
+PERIODS = {"!day": "day", "!week": "week", "!month": "month", "!year": "year"}
+
+
+def category(name):
+    if CHINESE.search(name) or any(word in name for word in FOOD_WORDS):
+        return "Food"
+    return "Other"
+
+
+def summary(period):
+    income = 0
+    spent = {}
+    for kind, name, amount in database.fetch(period):
+        if kind == "income":
+            income += amount
+        else:
+            group = category(name)
+            spent[group] = spent.get(group, 0) + amount
+
+    total = sum(spent.values())
+    lines = [f"📊 Summary ({period})", f"รายรับ: {income:,.2f} บาท", f"รายจ่าย: {total:,.2f} บาท"]
+    lines += [f"• {group}: {amount:,.2f} บาท" for group, amount in spent.items()]
+    lines.append(f"คงเหลือ: {income - total:,.2f} บาท")
+    return "\n".join(lines)
 
 
 @client.event
@@ -32,6 +58,11 @@ async def on_message(message):
         return
 
     room = getattr(message.channel, "name", "")
+    if room == "summary":
+        if text in PERIODS:
+            await message.channel.send(summary(PERIODS[text]))
+        return
+
     if room not in ("income", "expenses"):
         return
 

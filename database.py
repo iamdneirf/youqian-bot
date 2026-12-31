@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 
@@ -16,3 +16,26 @@ def save(kind, name, amount):
     )
     db.commit()
     db.close()
+
+
+def fetch(period):
+    now = datetime.now(ZoneInfo("Asia/Bangkok"))
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if period == "week":
+        start -= timedelta(days=start.weekday())
+    elif period == "month":
+        start = start.replace(day=1)
+    elif period == "year":
+        start = start.replace(month=1, day=1)
+
+    db = sqlite3.connect("expenses.db")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS records "
+        "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
+    )
+    rows = db.execute(
+        "SELECT kind, name, amount FROM records WHERE date >= ?",
+        (start.isoformat(),),
+    ).fetchall()
+    db.close()
+    return rows
