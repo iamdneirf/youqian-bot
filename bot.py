@@ -148,16 +148,20 @@ async def on_message(message):
 
     room = getattr(message.channel, "name", "")
     parts = text.split()
-    if len(parts) == 2 and parts[0] == "!del" and room in ("summary", "income", "expenses"):
-        number = parts[1].lstrip("#")
-        if not number.isdecimal() or len(number) > 12:
-            await message.channel.send("Use: !del 12")
+    if len(parts) > 1 and parts[0] == "!del" and room in ("summary", "income", "expenses"):
+        kinds = {"ex": "expenses", "in": "income"}
+        kind = kinds.get(parts[1]) if room == "summary" else room
+        number = parts[-1].lstrip("#")
+        length = 3 if room == "summary" else 2
+        if len(parts) != length or not kind or not number.isdecimal() or not 0 < int(number) < 10**12:
+            example = "!del ex 2 or !del in 2" if room == "summary" else "!del 2"
+            await message.channel.send(f"Use: {example}")
             return
-        row = database.delete_by_id(int(number))
+        row = database.delete_by_number(kind, int(number))
         if row:
-            await message.channel.send(f"Deleted #{row[0]}: {row[1]} {row[2]:,.2f} THB")
+            await message.channel.send(f"Deleted {kind} #{int(number)}: {row[1]} {row[2]:,.2f} THB")
         else:
-            await message.channel.send(f"No record #{number}.")
+            await message.channel.send(f"No {kind} record #{int(number)}.")
         return
 
     if room == "summary":

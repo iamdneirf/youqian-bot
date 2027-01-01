@@ -114,25 +114,26 @@ def history(kind):
         "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
     )
     rows = db.execute(
-        "SELECT id, name, amount, date FROM records WHERE kind = ? AND date >= ? ORDER BY date DESC",
+        "SELECT (SELECT COUNT(*) FROM records AS r WHERE r.kind = records.kind AND r.id <= records.id), "
+        "name, amount, date FROM records WHERE kind = ? AND date >= ? ORDER BY id DESC",
         (kind, start.isoformat()),
     ).fetchall()
     db.close()
     return rows
 
 
-def delete_by_id(record_id):
+def delete_by_number(kind, number):
     db = sqlite3.connect("expenses.db")
     db.execute(
         "CREATE TABLE IF NOT EXISTS records "
         "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
     )
     row = db.execute(
-        "SELECT id, name, amount FROM records WHERE id = ?", (record_id,)
+        "SELECT id, name, amount FROM records WHERE kind = ? ORDER BY id LIMIT 1 OFFSET ?",
+        (kind, number - 1),
     ).fetchone()
     if row:
-        db.execute("DELETE FROM records WHERE id = ?", (record_id,))
+        db.execute("DELETE FROM records WHERE id = ?", (row[0],))
         db.commit()
     db.close()
     return row
-
