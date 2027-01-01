@@ -59,9 +59,9 @@ MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "ม
 
 
 def history_pages(kind, size=10):
-    records = [(name, amount, datetime.fromisoformat(date)) for name, amount, date in database.history(kind)]
+    records = [(record_id, name, amount, datetime.fromisoformat(date)) for record_id, name, amount, date in database.history(kind)]
     totals = {}
-    for _, amount, when in records:
+    for _, _, amount, when in records:
         totals[when.date()] = totals.get(when.date(), 0) + amount
 
     label = "รายรับ" if kind == "income" else "รายจ่าย"
@@ -70,7 +70,7 @@ def history_pages(kind, size=10):
     for i in range(0, len(records), size):
         lines = []
         month = day = None
-        for name, amount, when in records[i:i + size]:
+        for record_id, name, amount, when in records[i:i + size]:
             if (when.year, when.month) != month:
                 month = (when.year, when.month)
                 lines.append(f"## {MONTHS[when.month - 1]} {when.year}")
@@ -78,7 +78,7 @@ def history_pages(kind, size=10):
                 day = when.date()
                 lines.append(f"\n**{DAYS[when.weekday()]} {when.day} {MONTHS[when.month - 1]}** · {label} {sign}฿{totals[day]:,.2f}")
             group = f" · {category(name)}" if kind == "expenses" else ""
-            lines.append(f"`{when:%H:%M}` {name[:80]} **{sign}฿{amount:,.2f}**{group}")
+            lines.append(f"`#{record_id}` `{when:%H:%M}` {name[:80]} **{sign}฿{amount:,.2f}**{group}")
         pages.append("\n".join(lines))
     return pages
 
@@ -147,6 +147,19 @@ async def on_message(message):
         return
 
     room = getattr(message.channel, "name", "")
+    parts = text.split()
+    if len(parts) == 2 and parts[0] == "!del" and room in ("summary", "income", "expenses"):
+        number = parts[1].lstrip("#")
+        if not number.isdecimal() or len(number) > 12:
+            await message.channel.send("Use: !del 12")
+            return
+        row = database.delete_by_id(int(number))
+        if row:
+            await message.channel.send(f"Deleted #{row[0]}: {row[1]} {row[2]:,.2f} THB")
+        else:
+            await message.channel.send(f"No record #{number}.")
+        return
+
     if room == "summary":
         if text in PERIODS:
             await message.channel.send(summary(PERIODS[text]))

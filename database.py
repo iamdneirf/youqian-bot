@@ -114,9 +114,25 @@ def history(kind):
         "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
     )
     rows = db.execute(
-        "SELECT name, amount, date FROM records WHERE kind = ? AND date >= ? ORDER BY date DESC",
+        "SELECT id, name, amount, date FROM records WHERE kind = ? AND date >= ? ORDER BY date DESC",
         (kind, start.isoformat()),
     ).fetchall()
     db.close()
     return rows
+
+
+def delete_by_id(record_id):
+    db = sqlite3.connect("expenses.db")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS records "
+        "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
+    )
+    row = db.execute(
+        "SELECT id, name, amount FROM records WHERE id = ?", (record_id,)
+    ).fetchone()
+    if row:
+        db.execute("DELETE FROM records WHERE id = ?", (record_id,))
+        db.commit()
+    db.close()
+    return row
 
