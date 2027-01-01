@@ -99,3 +99,24 @@ def get_categories():
     rows = db.execute("SELECT keyword, name FROM categories").fetchall()
     db.close()
     return rows
+
+
+def history(kind):
+    now = datetime.now(ZoneInfo("Asia/Bangkok"))
+    year, month = now.year, now.month - 2
+    if month < 1:
+        year, month = year - 1, month + 12
+    start = now.replace(year=year, month=month, day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    db = sqlite3.connect("expenses.db")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS records "
+        "(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, amount REAL, date TEXT)"
+    )
+    rows = db.execute(
+        "SELECT name, amount, date FROM records WHERE kind = ? AND date >= ? ORDER BY date DESC",
+        (kind, start.isoformat()),
+    ).fetchall()
+    db.close()
+    return rows
+

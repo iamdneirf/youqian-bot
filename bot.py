@@ -1,6 +1,7 @@
 import os
 import re
 import unicodedata
+from datetime import datetime
 
 import discord
 from dotenv import load_dotenv
@@ -53,6 +54,63 @@ def summary(period):
     return "```\n" + "\n".join(lines) + "\n```"
 
 
+DAYS = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
+MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+
+
+def history_pages(kind, size=10):
+    records = [(name, amount, datetime.fromisoformat(date)) for name, amount, date in database.history(kind)]
+    totals = {}
+    for _, amount, when in records:
+        totals[when.date()] = totals.get(when.date(), 0) + amount
+
+    label = "รายรับ" if kind == "income" else "รายจ่าย"
+    sign = "+" if kind == "income" else "-"
+    pages = []
+    for i in range(0, len(records), size):
+        lines = []
+        month = day = None
+        for name, amount, when in records[i:i + size]:
+            if (when.year, when.month) != month:
+                month = (when.year, when.month)
+                lines.append(f"## {MONTHS[when.month - 1]} {when.year}")
+            if when.date() != day:
+                day = when.date()
+                lines.append(f"\n**{DAYS[when.weekday()]} {when.day} {MONTHS[when.month - 1]}** · {label} {sign}฿{totals[day]:,.2f}")
+            group = f" · {category(name)}" if kind == "expenses" else ""
+            lines.append(f"`{when:%H:%M}` {name[:80]} **{sign}฿{amount:,.2f}**{group}")
+        pages.append("\n".join(lines))
+    return pages
+
+
+class HistoryView(discord.ui.View):
+    def __init__(self, pages):
+        super().__init__(timeout=300)
+        self.pages = pages
+        self.page = 0
+        self.update_buttons()
+
+    def content(self):
+        return f"{self.pages[self.page]}\n\n-# Page {self.page + 1}/{len(self.pages)}"
+
+    def update_buttons(self):
+        self.newer.disabled = self.page == 0
+        self.older.disabled = self.page == len(self.pages) - 1
+
+    async def turn(self, interaction, step):
+        self.page += step
+        self.update_buttons()
+        await interaction.response.edit_message(content=self.content(), view=self)
+
+    @discord.ui.button(label="◀ Newer")
+    async def newer(self, interaction, button):
+        await self.turn(interaction, -1)
+
+    @discord.ui.button(label="Older ▶")
+    async def older(self, interaction, button):
+        await self.turn(interaction, 1)
+
+
 class AddCategory(discord.ui.Modal, title="Add category"):
     category_name = discord.ui.TextInput(label="Category name", max_length=30)
     keywords = discord.ui.TextInput(label="Keywords (comma separated)", max_length=200)
@@ -92,6 +150,13 @@ async def on_message(message):
     if room == "summary":
         if text in PERIODS:
             await message.channel.send(summary(PERIODS[text]))
+        elif text in ("!listex", "!listin"):
+            pages = history_pages("expenses" if text == "!listex" else "income")
+            if pages:
+                view = HistoryView(pages)
+                await message.channel.send(view.content(), view=view)
+            else:
+                await message.channel.send("No records in the last 3 months.")
         return
 
     if room not in ("income", "expenses"):
