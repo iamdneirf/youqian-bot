@@ -41,6 +41,20 @@ def category_emoji(title):
     return database.get_emojis().get(title, default)
 
 
+def category_list():
+    groups = {"Food": list(FOOD_WORDS)}
+    for keyword, name in database.get_categories():
+        groups.setdefault(name, []).append(keyword)
+
+    lines = ["🗂️ CATEGORIES", "━" * 14]
+    for name, words in groups.items():
+        if name != "Other":
+            lines += [f"{category_emoji(name)} {name}", f"     {', '.join(words)}"]
+    other = groups.get("Other", []) + ["รายการที่ไม่ตรง keyword ไหนเลย"]
+    lines += [f"{category_emoji('Other')} Other", f"     {', '.join(other)}"]
+    return "\n".join(lines)[:1900]
+
+
 def summary(period):
     income = 0
     spent = {}
@@ -181,6 +195,10 @@ async def on_message(message):
         return
 
     if room == "summary":
+        if text == "!listcat":
+            await message.channel.send(category_list())
+            return
+
         if text == "!delcategory" or text.startswith("!delcategory "):
             name = text[len("!delcategory"):].strip()
             if not name:
@@ -210,7 +228,7 @@ async def on_message(message):
         return
 
     if text == "!category" and room == "expenses":
-        await message.channel.send("Add a new category:", view=CategoryView())
+        await message.channel.send(category_list() + "\n\nAdd a new category:", view=CategoryView())
         return
 
     if text == "!del":
@@ -249,7 +267,11 @@ async def on_message(message):
 
     database.save(room, name, amount)
     label = "รายรับ" if room == "income" else "รายจ่าย"
-    await message.channel.send(f"complete✅ จด{label}: {name} {amount:,.2f} บาท")
+    tag = ""
+    if room == "expenses":
+        title = category(name)
+        tag = f" · {category_emoji(title)} {title}"
+    await message.channel.send(f"complete✅ จด{label}: {name} {amount:,.2f} บาท{tag}")
 
 
 client.run(os.getenv("DISCORD_TOKEN"))
