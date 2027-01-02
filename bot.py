@@ -36,6 +36,11 @@ def row(label, amount):
     return label + " " * max(1, 26 - width - len(value)) + value
 
 
+def category_emoji(title):
+    default = "🍔" if title == "Food" else "📦"
+    return database.get_emojis().get(title, default)
+
+
 def summary(period):
     income = 0
     spent = {}
@@ -85,7 +90,7 @@ def history_pages(kind, size=10):
             group = ""
             if kind == "expenses":
                 title = category(name)
-                group = f" · {'🍔' if title == 'Food' else '📦'} {title}"
+                group = f" · {category_emoji(title)} {title}"
             lines.append(f"{branch} #{number} {name[:80]}  {sign}฿{amount:,.2f}")
             lines.append(f"{stem}    {when:%H:%M}{group}")
         pages.append("\n".join(lines))
@@ -123,6 +128,7 @@ class HistoryView(discord.ui.View):
 class AddCategory(discord.ui.Modal, title="Add category"):
     category_name = discord.ui.TextInput(label="Category name", max_length=30)
     keywords = discord.ui.TextInput(label="Keywords (comma separated)", max_length=200)
+    emoji = discord.ui.TextInput(label="Emoji (optional)", required=False, max_length=60)
 
     async def on_submit(self, interaction):
         name = self.category_name.value.strip()
@@ -130,8 +136,9 @@ class AddCategory(discord.ui.Modal, title="Add category"):
         if not name or not words:
             await interaction.response.send_message("Please enter a name and at least one keyword.")
             return
-        database.add_category(name, words)
-        await interaction.response.send_message(f"Added {name}: {', '.join(words)}")
+        database.add_category(name, words, self.emoji.value.strip())
+        icon = category_emoji(name)
+        await interaction.response.send_message(f"Added {icon} {name}: {', '.join(words)}")
 
 
 class CategoryView(discord.ui.View):

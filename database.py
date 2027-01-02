@@ -83,13 +83,22 @@ def open_categories():
     db.execute(
         "CREATE TABLE IF NOT EXISTS categories (keyword TEXT PRIMARY KEY, name TEXT)"
     )
+    columns = [column[1] for column in db.execute("PRAGMA table_info(categories)")]
+    if "emoji" not in columns:
+        db.execute("ALTER TABLE categories ADD COLUMN emoji TEXT")
     return db
 
 
-def add_category(name, keywords):
+def add_category(name, keywords, emoji=""):
     db = open_categories()
     for keyword in keywords:
-        db.execute("INSERT OR REPLACE INTO categories VALUES (?, ?)", (keyword, name))
+        db.execute(
+            "INSERT OR REPLACE INTO categories (keyword, name, emoji) "
+            "VALUES (?, ?, (SELECT emoji FROM categories WHERE name = ? AND emoji != '' LIMIT 1))",
+            (keyword, name, name),
+        )
+    if emoji:
+        db.execute("UPDATE categories SET emoji = ? WHERE name = ?", (emoji, name))
     db.commit()
     db.close()
 
@@ -137,3 +146,10 @@ def delete_by_number(kind, number):
         db.commit()
     db.close()
     return row
+
+
+def get_emojis():
+    db = open_categories()
+    rows = db.execute("SELECT name, emoji FROM categories WHERE emoji != ''").fetchall()
+    db.close()
+    return dict(rows)
