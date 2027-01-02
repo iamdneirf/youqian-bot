@@ -153,3 +153,15 @@ def get_emojis():
     rows = db.execute("SELECT name, emoji FROM categories WHERE emoji != ''").fetchall()
     db.close()
     return dict(rows)
+
+
+def delete_category(name):
+    db = open_categories()
+    names = [row[0] for row in db.execute("SELECT DISTINCT name FROM categories")]
+    matches = [stored for stored in names if stored.lower() == name.lower()]
+    for stored in matches:
+        db.execute("DELETE FROM categories WHERE name = ?", (stored,))
+    db.commit()
+    db.close()
+    return matches
+

@@ -181,6 +181,20 @@ async def on_message(message):
         return
 
     if room == "summary":
+        if text == "!delcategory" or text.startswith("!delcategory "):
+            name = text[len("!delcategory"):].strip()
+            if not name:
+                await message.channel.send("Use: !delcategory Travel")
+            elif name.lower() in ("food", "other"):
+                await message.channel.send("Food and Other cannot be deleted.")
+            else:
+                deleted = database.delete_category(name)
+                if deleted:
+                    await message.channel.send(f"Deleted category: {', '.join(deleted)}")
+                else:
+                    await message.channel.send(f"No category named {name[:80]}.")
+            return
+
         if text in PERIODS:
             await message.channel.send(summary(PERIODS[text]))
         elif text in ("!listex", "!listin"):
