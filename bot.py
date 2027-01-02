@@ -70,15 +70,24 @@ def history_pages(kind, size=10):
     for i in range(0, len(records), size):
         lines = []
         month = day = None
-        for record_id, name, amount, when in records[i:i + size]:
+        chunk = records[i:i + size]
+        for index, (number, name, amount, when) in enumerate(chunk):
             if (when.year, when.month) != month:
                 month = (when.year, when.month)
-                lines.append(f"## {MONTHS[when.month - 1]} {when.year}")
+                lines.append(f"🗓️ {MONTHS[when.month - 1]} {when.year}\n" + "━" * 14)
+            elif when.date() != day:
+                lines.append("")
             if when.date() != day:
                 day = when.date()
-                lines.append(f"\n**{DAYS[when.weekday()]} {when.day} {MONTHS[when.month - 1]}** · {label} {sign}฿{totals[day]:,.2f}")
-            group = f" · {category(name)}" if kind == "expenses" else ""
-            lines.append(f"`#{record_id}` `{when:%H:%M}` {name[:80]} **{sign}฿{amount:,.2f}**{group}")
+                lines.append(f"📍 {DAYS[when.weekday()]} {when.day} {MONTHS[when.month - 1]} · {label} {sign}฿{totals[day]:,.2f}")
+            last = index == len(chunk) - 1 or chunk[index + 1][3].date() != day
+            branch, stem = ("└", " ") if last else ("├", "│")
+            group = ""
+            if kind == "expenses":
+                title = category(name)
+                group = f" · {'🍔' if title == 'Food' else '📦'} {title}"
+            lines.append(f"{branch} #{number} {name[:80]}  {sign}฿{amount:,.2f}")
+            lines.append(f"{stem}    {when:%H:%M}{group}")
         pages.append("\n".join(lines))
     return pages
 
