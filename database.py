@@ -91,6 +91,9 @@ def open_categories():
 
 def add_category(name, keywords, emoji=""):
     db = open_categories()
+    existing = ["Food", "Other"]
+    existing += [row[0] for row in db.execute("SELECT DISTINCT name FROM categories")]
+    name = next((item for item in existing if item.lower() == name.lower()), name)
     for keyword in keywords:
         db.execute(
             "INSERT OR REPLACE INTO categories (keyword, name, emoji) "

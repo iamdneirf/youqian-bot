@@ -22,10 +22,12 @@ PERIODS = {"!day": "day", "!week": "week", "!month": "month", "!year": "year"}
 
 
 def category(name):
+    if CHINESE.search(name):
+        return "Food"
     for keyword, group in database.get_categories():
         if keyword in name.lower():
             return group
-    if CHINESE.search(name) or any(word in name for word in FOOD_WORDS):
+    if any(word in name for word in FOOD_WORDS):
         return "Food"
     return "Other"
 
@@ -151,6 +153,7 @@ class AddCategory(discord.ui.Modal, title="Add category"):
             await interaction.response.send_message("Please enter a name and at least one keyword.")
             return
         database.add_category(name, words, self.emoji.value.strip())
+        name = dict(database.get_categories())[words[0]]
         icon = category_emoji(name)
         await interaction.response.send_message(f"Added {icon} {name}: {', '.join(words)}")
 
@@ -239,7 +242,7 @@ async def on_message(message):
             await message.channel.send("👻 Nothing to delete!")
         return
 
-    editing = text.startswith("!edit")
+    editing = text == "!edit" or text.startswith("!edit ")
     if editing:
         text = text[len("!edit"):].strip()
 
